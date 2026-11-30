@@ -719,8 +719,7 @@ class LoadFlowControllerTest {
                             content().contentType(MediaType.APPLICATION_JSON)
                     ).andReturn();
             resultDto = mapper.readValue(mvcResult.getResponse().getContentAsString(), org.gridsuite.loadflow.server.dto.LoadFlowResult.class);
-            assertEquals(LoadFlowResultMock.componentResults.size(), resultDto.getComponentResults().size());
-            assertTrue(resultDto.getComponentResults().stream().allMatch(componentResult -> componentResult.getSlackBusResults().isEmpty()));
+            assertTrue(resultDto.getComponentResults().isEmpty());
 
         }
 
