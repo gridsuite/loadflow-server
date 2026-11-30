@@ -265,6 +265,11 @@ public class LoadFlowResultService extends AbstractComputationResultService<Load
         List<SlackBusResultEntity> slackBusResultEntities = new ArrayList<>();
         if (hasChildFilter) {
             slackBusResultEntities.addAll(findSlackBusResults(componentResults, resourceFilters));
+            Set<UUID> matching = slackBusResultEntities.stream()
+                    .map(s -> s.getComponentResult().getComponentResultUuid())
+                    .collect(Collectors.toSet());
+            componentResults = componentResults.stream()
+                    .filter(c -> matching.contains(c.getComponentResultUuid())).toList();
         }
         loadFlowResultEntity.setComponentResults(componentResults);
 
