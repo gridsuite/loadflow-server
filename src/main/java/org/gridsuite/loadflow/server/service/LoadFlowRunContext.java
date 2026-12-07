@@ -7,11 +7,9 @@
 package org.gridsuite.loadflow.server.service;
 
 import com.powsybl.commons.PowsyblException;
-import com.powsybl.commons.config.PlatformConfig;
 import com.powsybl.commons.extensions.Extension;
 import com.powsybl.loadflow.LoadFlowParameters;
 import com.powsybl.loadflow.LoadFlowProvider;
-import com.powsybl.openloadflow.OpenLoadFlowParameters;
 import lombok.Builder;
 import lombok.Getter;
 import org.gridsuite.computation.dto.ReportInfos;
