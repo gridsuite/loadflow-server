@@ -45,6 +45,7 @@ public class LoadFlowRunContext extends AbstractComputationRunContext<LoadFlowPa
         return params;
     }
 
+    // TODO: remove this method when powsybl core will fix this issue:
     private String getParameterExtensionName(String providerName) {
         return switch (providerName) {
             case "OpenLoadFlow" -> "open-load-flow-parameters";
