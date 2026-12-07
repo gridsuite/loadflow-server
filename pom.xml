@@ -162,6 +162,17 @@
     <dependencies>
         <!-- Annotation processor dependencies -->
         <dependency>
+            <groupId>com.rte-france.powsybl</groupId>
+            <artifactId>powsybl-rte-loadflow-default-parameters</artifactId>
+            <version>5.5.0</version>
+        </dependency>
+        <dependency>
+            <groupId>com.rte-france.powsybl</groupId>
+            <artifactId>powsybl-hades2-integration</artifactId>
+            <version>5.5.0</version>
+            <scope>runtime</scope>
+        </dependency>
+        <dependency>
             <groupId>org.projectlombok</groupId>
             <artifactId>lombok</artifactId>
             <scope>provided</scope>

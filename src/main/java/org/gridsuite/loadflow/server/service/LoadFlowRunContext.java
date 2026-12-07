@@ -11,6 +11,7 @@ import com.powsybl.commons.config.PlatformConfig;
 import com.powsybl.commons.extensions.Extension;
 import com.powsybl.loadflow.LoadFlowParameters;
 import com.powsybl.loadflow.LoadFlowProvider;
+import com.powsybl.openloadflow.OpenLoadFlowParameters;
 import lombok.Builder;
 import lombok.Getter;
 import org.gridsuite.computation.dto.ReportInfos;
@@ -39,12 +40,18 @@ public class LoadFlowRunContext extends AbstractComputationRunContext<LoadFlowPa
                 .filter(p -> p.getName().equals(getProvider()))
                 .findFirst().orElseThrow(() -> new PowsyblException("LoadFLow provider not found " + getProvider()));
 
-        Extension<LoadFlowParameters> specificParametersExtension = lfProvider.loadSpecificParameters(PlatformConfig.defaultConfig())
-                .orElseThrow(() -> new PowsyblException("Cannot add specific loadflow parameters with provider " + getProvider()));
-        params.addExtension((Class) specificParametersExtension.getClass(), specificParametersExtension);
+        Extension<LoadFlowParameters> specificParametersExtension = params.getExtensionByName(getParameterExtensionName(getProvider()));
         lfProvider.updateSpecificParameters(specificParametersExtension, getParameters().getSpecificParameters());
-
         return params;
+    }
+
+    private String getParameterExtensionName(String providerName) {
+        return switch (providerName) {
+            case "OpenLoadFlow" -> "open-load-flow-parameters";
+            case "DynaFlow" -> "DynaFlowParameters";
+            case "Hades" -> "ADNLoadFlowParameters";
+            default -> throw new PowsyblException("Unknown provider: " + providerName);
+        };
     }
 
     @Builder
