@@ -39,6 +39,9 @@ public class LoadFlowRunContext extends AbstractComputationRunContext<LoadFlowPa
                 .findFirst().orElseThrow(() -> new PowsyblException("LoadFLow provider not found " + getProvider()));
 
         Extension<LoadFlowParameters> specificParametersExtension = params.getExtensionByName(getParameterExtensionName(getProvider()));
+        if (specificParametersExtension == null) {
+            throw new PowsyblException("Cannot add specific loadflow parameters with provider " + getProvider());
+        }
         lfProvider.updateSpecificParameters(specificParametersExtension, getParameters().getSpecificParameters());
         return params;
     }
@@ -49,7 +52,7 @@ public class LoadFlowRunContext extends AbstractComputationRunContext<LoadFlowPa
             case "OpenLoadFlow" -> "open-load-flow-parameters";
             case "DynaFlow" -> "DynaFlowParameters";
             case "Hades" -> "ADNLoadFlowParameters";
-            default -> throw new PowsyblException("Unknown provider: " + providerName);
+            default -> providerName;
         };
     }
 
