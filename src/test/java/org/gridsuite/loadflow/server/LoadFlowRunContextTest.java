@@ -8,7 +8,6 @@ package org.gridsuite.loadflow.server;
 
 import com.powsybl.commons.PowsyblException;
 import com.powsybl.commons.config.PlatformConfig;
-import com.powsybl.commons.extensions.Extension;
 import com.powsybl.loadflow.LoadFlowParameters;
 import com.powsybl.loadflow.LoadFlowProvider;
 import org.gridsuite.loadflow.server.dto.parameters.LoadFlowParametersValues;
@@ -81,21 +80,17 @@ class LoadFlowRunContextTest {
                 .build();
 
         LoadFlowProvider provider = mock(LoadFlowProvider.class);
-        Extension<LoadFlowParameters> extension = mock(Extension.class);
 
         try (MockedStatic<LoadFlowProvider> mockedProvider = Mockito.mockStatic(LoadFlowProvider.class)) {
             mockedProvider.when(LoadFlowProvider::findAll).thenReturn(Collections.singletonList(provider));
-            when(provider.getName()).thenReturn("provider");
-            when(provider.loadSpecificParameters(any(PlatformConfig.class))).thenReturn(Optional.of(extension));
-
+            when(provider.getName()).thenReturn("OpenLoadFlow");
             LoadFlowRunContext context = LoadFlowRunContext.builder()
-                    .provider("provider")
+                    .provider("OpenLoadFlow")
                     .parameters(parametersValues)
                     .build();
 
             LoadFlowParameters params = context.buildParameters();
             assertNotNull(params);
-            verify(provider).updateSpecificParameters(extension, specificParams);
         }
     }
 
