@@ -50,6 +50,7 @@
         <jib.from.image>powsybl/java-dynawo:4.0.0</jib.from.image>
         <liquibase-hibernate-package>org.gridsuite.loadflow.server</liquibase-hibernate-package>
         <gridsuite-dependencies.version>52.1.0-SNAPSHOT</gridsuite-dependencies.version>
+        <powsybl-network-store.version>1.55.0-SNAPSHOT</powsybl-network-store.version>
         <!-- need to override the version v3.17.0 in liquibase because powsybl-open-loadflow uses v3.20.0 -->
         <commonslang3.version>3.20.0</commonslang3.version>
         <!--
@@ -99,6 +100,21 @@
 
     <dependencyManagement>
         <dependencies>
+            <dependency>
+                <groupId>com.powsybl</groupId>
+                <artifactId>powsybl-network-store-client</artifactId>
+                <version>${powsybl-network-store.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.powsybl</groupId>
+                <artifactId>powsybl-network-store-iidm-impl</artifactId>
+                <version>${powsybl-network-store.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.powsybl</groupId>
+                <artifactId>powsybl-network-store-model</artifactId>
+                <version>${powsybl-network-store.version}</version>
+            </dependency>
             <dependency>
                 <groupId>org.gridsuite</groupId>
                 <artifactId>gridsuite-dependencies</artifactId>
