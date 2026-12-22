@@ -9,9 +9,9 @@ package org.gridsuite.loadflow.server.service;
 import lombok.Getter;
 import lombok.Setter;
 import org.apache.commons.lang3.Range;
+import org.gridsuite.computation.dto.securityanalysis.LimitReductionsByVoltageLevel;
 import org.gridsuite.computation.error.ComputationBusinessErrorCode;
 import org.gridsuite.computation.error.ComputationException;
-import org.gridsuite.loadflow.server.dto.parameters.LimitReductionsByVoltageLevel;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.stereotype.Service;
 

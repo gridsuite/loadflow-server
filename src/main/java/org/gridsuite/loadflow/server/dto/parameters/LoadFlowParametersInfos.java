@@ -9,6 +9,7 @@ package org.gridsuite.loadflow.server.dto.parameters;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.powsybl.loadflow.LoadFlowParameters;
 import lombok.*;
+import org.gridsuite.computation.dto.securityanalysis.LimitReductionsByVoltageLevel;
 import org.gridsuite.loadflow.server.entities.parameters.LoadFlowParametersEntity;
 import java.util.ArrayList;
 import java.util.List;

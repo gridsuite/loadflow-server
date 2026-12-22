@@ -12,7 +12,8 @@ import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.gridsuite.loadflow.server.dto.parameters.LimitReductionsByVoltageLevel;
+import org.gridsuite.computation.dto.loadflow.PreparedLoadFlowParameters;
+import org.gridsuite.computation.dto.securityanalysis.LimitReductionsByVoltageLevel;
 import org.gridsuite.loadflow.server.dto.parameters.LoadFlowParametersInfos;
 import org.gridsuite.loadflow.server.dto.parameters.LoadFlowParametersValues;
 import org.gridsuite.loadflow.server.service.LoadFlowParametersService;
@@ -102,6 +103,16 @@ public class LoadFlowParametersController {
             @Parameter(description = "parameters UUID") @PathVariable("uuid") UUID parametersUuid,
             @Parameter(description = "provider name") @RequestParam("provider") String provider) {
         return ResponseEntity.of(parametersService.getParametersValues(parametersUuid, provider));
+    }
+
+    @GetMapping(value = "/{uuid}/prepared", produces = MediaType.APPLICATION_JSON_VALUE)
+    @Operation(summary = "Get calculation ready parameters")
+    @ApiResponse(responseCode = "200", description = "Prepared parameters were returned")
+    @ApiResponse(responseCode = "404", description = "Parameters were not found")
+    public ResponseEntity<PreparedLoadFlowParameters> getPreparedParameters(
+            @Parameter(description = "parameters UUID") @PathVariable("uuid") UUID parametersUuid,
+            @Parameter(description = "provider name") @RequestParam(name = "provider", required = false) String provider) {
+        return ResponseEntity.of(parametersService.getPreparedParameters(parametersUuid, provider));
     }
 
     @PutMapping(value = "/{uuid}", consumes = MediaType.APPLICATION_JSON_VALUE)

@@ -11,18 +11,24 @@ import com.powsybl.iidm.network.ThreeSides;
 import com.powsybl.loadflow.LoadFlowResult.ComponentResult.Status;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.ArraySchema;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.apache.commons.lang3.tuple.Pair;
 import org.gridsuite.computation.dto.ReportInfos;
+import org.gridsuite.computation.dto.loadflow.CountryAdequacy;
+import org.gridsuite.computation.dto.loadflow.EnrichedLoadFlowResult;
+import org.gridsuite.computation.dto.loadflow.Exchange;
+import org.gridsuite.computation.dto.loadflow.LimitViolationInfos;
 import org.gridsuite.computation.service.UuidGeneratorService;
 import org.gridsuite.loadflow.server.dto.*;
 import org.gridsuite.loadflow.server.dto.modifications.LoadFlowModificationInfos;
 import org.gridsuite.loadflow.server.service.LoadFlowResultService;
 import org.gridsuite.loadflow.server.service.LoadFlowRunContext;
 import org.gridsuite.loadflow.server.service.LoadFlowService;
-import org.gridsuite.loadflow.server.service.LoadFlowWorkerService;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -105,11 +111,19 @@ public class LoadFlowController {
         LoadFlowStatus status = LoadFlowService.computeLoadFlowStatus(loadFlowResult);
         LoadFlowModificationInfos loadFlowModificationInfos = new LoadFlowModificationInfos();
         List<LimitViolationInfos> limitViolationInfos = Collections.emptyList();
-        Map<Pair<Integer, Integer>, LoadFlowWorkerService.ComponentCalculatedInfos> componentInfos = Collections.emptyMap();
+        Map<Pair<Integer, Integer>, EnrichedLoadFlowResult.ComponentCalculatedInfos> componentInfos = Collections.emptyMap();
         List<CountryAdequacy> countryAdequacies = Collections.emptyList();
         Map<String, List<Exchange>> exchanges = Collections.emptyMap();
 
         loadFlowResultService.insert(resultUuid, loadFlowResult, status, loadFlowModificationInfos, limitViolationInfos, componentInfos, countryAdequacies, exchanges);
+        return ResponseEntity.ok().body(resultUuid);
+    }
+
+    @PostMapping(value = "/results/enriched", produces = APPLICATION_JSON_VALUE)
+    @Operation(summary = "Save enriched loadflow results to the database")
+    public ResponseEntity<UUID> saveEnrichedResults(@RequestBody EnrichedLoadFlowResult result) {
+        UUID resultUuid = uuidGeneratorService.generate();
+        loadFlowResultService.insertEnriched(resultUuid, result, LoadFlowService.computeLoadFlowStatus(result.result()), new LoadFlowModificationInfos());
         return ResponseEntity.ok().body(resultUuid);
     }
 
@@ -172,7 +186,8 @@ public class LoadFlowController {
 
     @GetMapping(value = "/results/{resultUuid}/limit-violations")
     @Operation(summary = "Get limit violations")
-    @ApiResponses(value = {@ApiResponse(responseCode = "200", description = "The limit violations")})
+    @ApiResponses(value = {@ApiResponse(responseCode = "200", description = "The limit violations",
+            content = @Content(array = @ArraySchema(schema = @Schema(implementation = LimitViolationInfos.class, description = "Limit violation infos"))))})
     public ResponseEntity<List<LimitViolationInfos>> getLimitViolations(
             @Parameter(description = "Result UUID") @PathVariable("resultUuid") UUID resultUuid,
             @Parameter(description = "Filters") @RequestParam(name = "filters", required = false) String filters,
@@ -189,7 +204,8 @@ public class LoadFlowController {
 
     @GetMapping(value = "/results/{resultUuid}/current-limit-violations")
     @Operation(summary = "Get limit violations")
-    @ApiResponses(value = {@ApiResponse(responseCode = "200", description = "The limit violations")})
+    @ApiResponses(value = {@ApiResponse(responseCode = "200", description = "The limit violations",
+            content = @Content(array = @ArraySchema(schema = @Schema(implementation = LimitViolationInfos.class, description = "Limit violation infos"))))})
     public ResponseEntity<List<LimitViolationInfos>> getCurrentLimitViolations(
         @Parameter(description = "Result UUID") @PathVariable("resultUuid") UUID resultUuid
     ) {

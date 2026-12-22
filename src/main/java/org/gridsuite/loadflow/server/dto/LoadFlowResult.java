@@ -10,6 +10,8 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import org.gridsuite.computation.dto.loadflow.CountryAdequacy;
+import org.gridsuite.computation.dto.loadflow.Exchange;
 
 import java.time.Instant;
 import java.util.List;

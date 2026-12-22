@@ -13,6 +13,9 @@ import com.powsybl.commons.parameters.ParameterScope;
 import com.powsybl.loadflow.LoadFlowProvider;
 import com.powsybl.loadflow.LoadFlowResult.ComponentResult.Status;
 import org.apache.commons.lang3.tuple.Pair;
+import org.gridsuite.computation.dto.loadflow.CountryAdequacy;
+import org.gridsuite.computation.loadflow.LoadFlowPostprocessor;
+import org.gridsuite.computation.loadflow.LoadFlowPreprocessor;
 import org.gridsuite.computation.service.AbstractComputationService;
 import org.gridsuite.computation.service.NotificationService;
 import org.gridsuite.computation.service.UuidGeneratorService;
@@ -80,7 +83,7 @@ public class LoadFlowService extends AbstractComputationService<LoadFlowRunConte
     @Transactional
     public UUID runAndSaveResult(LoadFlowRunContext loadFlowRunContext) {
         LoadFlowParametersValues params = parametersService.getParametersValues(loadFlowRunContext.getParametersUuid());
-        params.getCommonParameters().setTransformerVoltageControlOn(loadFlowRunContext.isWithRatioTapChangers());
+        LoadFlowPreprocessor.prepareRunParameters(params.getCommonParameters(), loadFlowRunContext.isWithRatioTapChangers());
         // set provider and parameters
         loadFlowRunContext.setParameters(params);
         loadFlowRunContext.setProvider(params.getProvider() != null ? params.getProvider() : getDefaultProvider());
@@ -93,10 +96,7 @@ public class LoadFlowService extends AbstractComputationService<LoadFlowRunConte
     }
 
     public static LoadFlowStatus computeLoadFlowStatus(com.powsybl.loadflow.LoadFlowResult result) {
-        return result.getComponentResults().stream()
-                .filter(cr -> cr.getConnectedComponentNum() == 0 && cr.getSynchronousComponentNum() == 0
-                        && cr.getStatus() == com.powsybl.loadflow.LoadFlowResult.ComponentResult.Status.CONVERGED)
-                .toList().isEmpty() ? LoadFlowStatus.DIVERGED : LoadFlowStatus.CONVERGED;
+        return LoadFlowPostprocessor.isConverged(result) ? LoadFlowStatus.CONVERGED : LoadFlowStatus.DIVERGED;
     }
 
     public List<Status> getComputationStatus(UUID resultUuid) {
