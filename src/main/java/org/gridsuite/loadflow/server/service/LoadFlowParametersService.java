@@ -141,8 +141,11 @@ public class LoadFlowParametersService {
         return loadFlowParametersRepository.findById(parametersUuid).map(entity -> {
             String providerToUse = provider != null ? provider : entity.getProvider() != null ? entity.getProvider() : defaultProvider;
             LoadFlowParametersValues values = toLoadFlowParametersValues(providerToUse, entity);
+            LoadFlowParameters parameters = LoadFlowPreprocessor.prepareParameters(
+                    values.getCommonParameters(), values.getSpecificParameters(), providerToUse);
+            LoadFlowPreprocessor.prepareRunParameters(parameters, false);
             return new PreparedLoadFlowParameters(providerToUse,
-                    LoadFlowPreprocessor.prepareParameters(values.getCommonParameters(), values.getSpecificParameters(), providerToUse),
+                    parameters,
                     values.getLimitReduction(), getLimitReductionsForProvider(values, providerToUse, limitReductionService));
         });
     }
