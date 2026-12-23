@@ -15,12 +15,13 @@ import lombok.AllArgsConstructor;
 import org.apache.commons.lang3.tuple.Pair;
 import org.gridsuite.computation.dto.GlobalFilter;
 import org.gridsuite.computation.dto.ResourceFilterDTO;
+import org.gridsuite.computation.dto.loadflow.CountryAdequacy;
+import org.gridsuite.computation.dto.loadflow.EnrichedLoadFlowResult;
+import org.gridsuite.computation.dto.loadflow.Exchange;
+import org.gridsuite.computation.dto.loadflow.LimitViolationInfos;
 import org.gridsuite.computation.service.AbstractComputationResultService;
 import org.gridsuite.computation.utils.FilterUtils;
 import org.gridsuite.loadflow.server.dto.Column;
-import org.gridsuite.loadflow.server.dto.CountryAdequacy;
-import org.gridsuite.loadflow.server.dto.Exchange;
-import org.gridsuite.loadflow.server.dto.LimitViolationInfos;
 import org.gridsuite.loadflow.server.dto.LoadFlowStatus;
 import org.gridsuite.loadflow.server.dto.modifications.LoadFlowModificationInfos;
 import org.gridsuite.loadflow.server.entities.*;
@@ -76,7 +77,7 @@ public class LoadFlowResultService extends AbstractComputationResultService<Load
 
     private LoadFlowResultEntity toResultEntity(UUID resultUuid, LoadFlowResult result, String solvedValuesInfos,
                                                 List<LimitViolationInfos> limitViolationInfos,
-                                                Map<Pair<Integer, Integer>, LoadFlowWorkerService.ComponentCalculatedInfos> componentInfos,
+                                                Map<Pair<Integer, Integer>, EnrichedLoadFlowResult.ComponentCalculatedInfos> componentInfos,
                                                 List<CountryAdequacy> countryAdequacies,
                                                 Map<String, List<Exchange>> exchanges) {
         List<ComponentResultEntity> componentResults = result.getComponentResults().stream()
@@ -98,7 +99,7 @@ public class LoadFlowResultService extends AbstractComputationResultService<Load
 
     private static ComponentResultEntity toComponentResultEntity(UUID resultUuid,
                                                                  LoadFlowResult.ComponentResult componentResult,
-                                                                 Map<Pair<Integer, Integer>, LoadFlowWorkerService.ComponentCalculatedInfos> componentInfos) {
+                                                                 Map<Pair<Integer, Integer>, EnrichedLoadFlowResult.ComponentCalculatedInfos> componentInfos) {
         int connectedComponentNum = componentResult.getConnectedComponentNum();
         int synchronousComponentNum = componentResult.getSynchronousComponentNum();
         ComponentResultEntity componentResultEntity = ComponentResultEntity.builder()
@@ -112,12 +113,13 @@ public class LoadFlowResultService extends AbstractComputationResultService<Load
         componentResultEntity.setSlackBusResults(getSlackBusResultEntity(componentResult.getSlackBusResults()));
 
         Pair<Integer, Integer> componentKey = Pair.of(connectedComponentNum, synchronousComponentNum);
-        LoadFlowWorkerService.ComponentCalculatedInfos infos = componentInfos.getOrDefault(componentKey,
-            new LoadFlowWorkerService.ComponentCalculatedInfos(Double.NaN, Double.NaN, Double.NaN, Double.NaN));
-        componentResultEntity.setConsumptions(infos.getConsumptions());
-        componentResultEntity.setGenerations(infos.getGenerations());
-        componentResultEntity.setExchanges(infos.getExchanges());
-        componentResultEntity.setLosses(infos.getLosses());
+        EnrichedLoadFlowResult.ComponentCalculatedInfos infos = componentInfos.getOrDefault(componentKey,
+            new EnrichedLoadFlowResult.ComponentCalculatedInfos(connectedComponentNum, synchronousComponentNum,
+                    Double.NaN, Double.NaN, Double.NaN, Double.NaN));
+        componentResultEntity.setConsumptions(infos.consumptions());
+        componentResultEntity.setGenerations(infos.generations());
+        componentResultEntity.setExchanges(infos.exchanges());
+        componentResultEntity.setLosses(infos.losses());
 
         return componentResultEntity;
     }
@@ -145,7 +147,7 @@ public class LoadFlowResultService extends AbstractComputationResultService<Load
                        LoadFlowStatus status,
                        LoadFlowModificationInfos loadFlowModificationInfos,
                        List<LimitViolationInfos> limitViolationInfos,
-                       Map<Pair<Integer, Integer>, LoadFlowWorkerService.ComponentCalculatedInfos> componentInfos,
+                       Map<Pair<Integer, Integer>, EnrichedLoadFlowResult.ComponentCalculatedInfos> componentInfos,
                        List<CountryAdequacy> countryAdequacies,
                        Map<String, List<Exchange>> exchanges) {
         Objects.requireNonNull(resultUuid);
@@ -154,6 +156,34 @@ public class LoadFlowResultService extends AbstractComputationResultService<Load
                 limitViolationInfos, componentInfos, countryAdequacies, exchanges));
         }
         globalStatusRepository.save(toStatusEntity(resultUuid, status));
+    }
+
+    @Transactional
+    public void insertEnriched(UUID resultUuid, EnrichedLoadFlowResult enriched, LoadFlowStatus status,
+                               LoadFlowModificationInfos modifications) {
+        Map<Pair<Integer, Integer>, EnrichedLoadFlowResult.ComponentCalculatedInfos> components = enriched.componentInfos().stream()
+                .collect(Collectors.toMap(info -> Pair.of(info.connectedComponentNum(), info.synchronousComponentNum()),
+                        info -> info));
+        insert(resultUuid, enriched.result(), status, modifications, enriched.limitViolations(), components,
+                enriched.countryAdequacies(), enriched.exchanges());
+    }
+
+    private static LimitViolationInfos toLimitViolationInfos(LimitViolationEntity entity) {
+        return LimitViolationInfos.builder()
+                .subjectId(entity.getSubjectId())
+                .locationId(entity.getLocationId())
+                .limit(entity.getLimit())
+                .limitName(entity.getLimitName())
+                .nextLimitName(entity.getNextLimitName())
+                .actualOverloadDuration(entity.getActualOverload())
+                .upComingOverloadDuration(entity.getUpComingOverload())
+                .overload(entity.getOverload())
+                .patlLimit(entity.getPatlLimit())
+                .patlOverload(entity.getPatlOverload())
+                .value(entity.getValue())
+                .side(entity.getSide())
+                .limitType(entity.getLimitType())
+                .build();
     }
 
     private static LimitViolationEntity toLimitViolationsEntity(UUID resultUuid, LimitViolationInfos limitViolationInfos) {
@@ -353,7 +383,7 @@ public class LoadFlowResultService extends AbstractComputationResultService<Load
             }
         }
         List<LimitViolationEntity> limitViolationResult = findLimitViolations(resultUuid, resourceFilters, sort);
-        return limitViolationResult.stream().map(LimitViolationInfos::toLimitViolationInfos).toList();
+        return limitViolationResult.stream().map(LoadFlowResultService::toLimitViolationInfos).toList();
     }
 
     @Transactional(readOnly = true)
@@ -366,7 +396,7 @@ public class LoadFlowResultService extends AbstractComputationResultService<Load
             new ResourceFilterDTO(ResourceFilterDTO.DataType.TEXT, ResourceFilterDTO.Type.EQUALS, List.of("CURRENT"), Column.LIMIT_TYPE.columnName()));
 
         return findLimitViolations(resultUuid, resourceFilters, Sort.unsorted()).stream()
-            .map(LimitViolationInfos::toLimitViolationInfos)
+            .map(LoadFlowResultService::toLimitViolationInfos)
             .toList();
     }
 

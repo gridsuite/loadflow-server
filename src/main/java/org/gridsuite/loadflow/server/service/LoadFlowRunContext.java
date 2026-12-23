@@ -6,14 +6,14 @@
  */
 package org.gridsuite.loadflow.server.service;
 
-import com.powsybl.commons.PowsyblException;
-import com.powsybl.commons.extensions.Extension;
 import com.powsybl.loadflow.LoadFlowParameters;
-import com.powsybl.loadflow.LoadFlowProvider;
 import lombok.Builder;
 import lombok.Getter;
+import lombok.Setter;
 import org.gridsuite.computation.dto.ReportInfos;
+import org.gridsuite.computation.loadflow.LoadFlowPreprocessor;
 import org.gridsuite.computation.service.AbstractComputationRunContext;
+import org.gridsuite.loadflow.server.dto.LoadFlowStatus;
 import org.gridsuite.loadflow.server.dto.parameters.LoadFlowParametersValues;
 
 import java.util.UUID;
@@ -27,33 +27,14 @@ public class LoadFlowRunContext extends AbstractComputationRunContext<LoadFlowPa
     private final boolean withRatioTapChangers;
     private final boolean applySolvedValues;
     private final UUID resultUuid;
+    @Setter
+    private LoadFlowStatus computedStatus;
 
     public LoadFlowParameters buildParameters() {
-        LoadFlowParameters params = getParameters() == null || getParameters().getCommonParameters() == null ?
-                LoadFlowParameters.load() : getParameters().getCommonParameters();
-        if (getParameters() == null || getParameters().getSpecificParameters() == null || getParameters().getSpecificParameters().isEmpty()) {
-            return params; // no specific LF params
-        }
-        LoadFlowProvider lfProvider = LoadFlowProvider.findAll().stream()
-                .filter(p -> p.getName().equals(getProvider()))
-                .findFirst().orElseThrow(() -> new PowsyblException("LoadFLow provider not found " + getProvider()));
-
-        Extension<LoadFlowParameters> specificParametersExtension = params.getExtensionByName(getParameterExtensionName(getProvider()));
-        if (specificParametersExtension == null) {
-            throw new PowsyblException("Cannot add specific loadflow parameters with provider " + getProvider());
-        }
-        lfProvider.updateSpecificParameters(specificParametersExtension, getParameters().getSpecificParameters());
-        return params;
-    }
-
-    // TODO: remove this method when powsybl core will fix this issue:
-    private String getParameterExtensionName(String providerName) {
-        return switch (providerName) {
-            case "OpenLoadFlow" -> "open-load-flow-parameters";
-            case "DynaFlow" -> "DynaFlowParameters";
-            case "Hades" -> "ADNLoadFlowParameters";
-            default -> providerName;
-        };
+        return LoadFlowPreprocessor.prepareParameters(
+                getParameters() == null ? null : getParameters().getCommonParameters(),
+                getParameters() == null ? null : getParameters().getSpecificParameters(),
+                getProvider());
     }
 
     @Builder
