@@ -15,6 +15,7 @@ import com.powsybl.loadflow.LoadFlowResult;
 import com.powsybl.loadflow.LoadFlowRunParameters;
 import com.powsybl.network.store.client.NetworkStoreService;
 import com.powsybl.network.store.client.PreloadingStrategy;
+import com.powsybl.openloadflow.OpenLoadFlowParameters;
 import org.gridsuite.computation.loadflow.LoadFlowPostprocessor;
 import org.gridsuite.computation.loadflow.LoadFlowPreprocessor;
 import org.gridsuite.computation.service.*;
@@ -68,6 +69,15 @@ public class LoadFlowWorkerService extends AbstractWorkerService<LoadFlowResult,
         LoadFlowParametersValues values = runContext.getParameters();
         LoadFlowParameters params = LoadFlowPreprocessor.prepareParameters(
                 values == null ? null : values.getCommonParameters(), values == null ? null : values.getSpecificParameters(), provider);
+        String providerName = provider != null ? provider : LoadFlow.find().getName();
+        if ("NetworkStore".equals(runContext.getNetwork().getImplementationName()) && "OpenLoadFlow".equals(providerName)) {
+            // NetworkStore has no ReferenceTerminals extension adder.
+            OpenLoadFlowParameters openLoadFlowParameters = params.getExtension(OpenLoadFlowParameters.class);
+            if (openLoadFlowParameters == null) {
+                openLoadFlowParameters = OpenLoadFlowParameters.create(params);
+            }
+            openLoadFlowParameters.setWriteReferenceTerminals(false);
+        }
         LoadFlow.Runner runner = LoadFlow.find(provider);
         return runner.runAsync(
                 runContext.getNetwork(),
