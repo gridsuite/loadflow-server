@@ -12,8 +12,8 @@ import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import org.gridsuite.computation.dto.limitreduction.LimitReductionsByVoltageLevel;
 import org.gridsuite.computation.dto.loadflow.PreparedLoadFlowParameters;
-import org.gridsuite.computation.dto.securityanalysis.LimitReductionsByVoltageLevel;
 import org.gridsuite.loadflow.server.dto.parameters.LoadFlowParametersInfos;
 import org.gridsuite.loadflow.server.dto.parameters.LoadFlowParametersValues;
 import org.gridsuite.loadflow.server.service.LoadFlowParametersService;
@@ -111,8 +111,12 @@ public class LoadFlowParametersController {
     @ApiResponse(responseCode = "404", description = "Parameters were not found")
     public ResponseEntity<PreparedLoadFlowParameters> getPreparedParameters(
             @Parameter(description = "parameters UUID") @PathVariable("uuid") UUID parametersUuid,
-            @Parameter(description = "provider name") @RequestParam(name = "provider", required = false) String provider) {
-        return ResponseEntity.of(parametersService.getPreparedParameters(parametersUuid, provider));
+            @Parameter(description = "provider name") @RequestParam(name = "provider", required = false) String provider,
+            @Parameter(description = "Use platform defaults as the base for saved provider settings")
+            @RequestParam(name = "usePlatformDefaults", defaultValue = "true") boolean usePlatformDefaults,
+            @Parameter(description = "Standalone load flow transformer voltage control setting")
+            @RequestParam(name = "withRatioTapChangers", required = false) Boolean withRatioTapChangers) {
+        return ResponseEntity.of(parametersService.getPreparedParameters(parametersUuid, provider, usePlatformDefaults, withRatioTapChangers));
     }
 
     @PutMapping(value = "/{uuid}", consumes = MediaType.APPLICATION_JSON_VALUE)

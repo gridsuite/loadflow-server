@@ -8,7 +8,7 @@ package org.gridsuite.loadflow.server.dto.parameters;
 
 import com.powsybl.loadflow.LoadFlowParameters;
 import lombok.*;
-import org.gridsuite.computation.dto.securityanalysis.LimitReductionsByVoltageLevel;
+import org.gridsuite.computation.dto.limitreduction.LimitReductionsByVoltageLevel;
 
 import java.util.List;
 import java.util.Map;

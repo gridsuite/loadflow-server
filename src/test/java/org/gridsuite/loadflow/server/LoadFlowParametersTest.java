@@ -9,8 +9,9 @@ package org.gridsuite.loadflow.server;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.powsybl.loadflow.LoadFlowParameters;
+import com.powsybl.openloadflow.OpenLoadFlowParameters;
+import org.gridsuite.computation.dto.limitreduction.LimitReductionsByVoltageLevel;
 import org.gridsuite.computation.dto.loadflow.PreparedLoadFlowParameters;
-import org.gridsuite.computation.dto.securityanalysis.LimitReductionsByVoltageLevel;
 import org.gridsuite.computation.error.ComputationException;
 import org.gridsuite.loadflow.server.dto.parameters.LoadFlowParametersInfos;
 import org.gridsuite.loadflow.server.dto.parameters.LoadFlowParametersValues;
@@ -158,8 +159,41 @@ class LoadFlowParametersTest {
                 .andReturn();
 
         PreparedLoadFlowParameters prepared = mapper.readValue(response.getResponse().getContentAsString(), PreparedLoadFlowParameters.class);
+        LoadFlowParametersValues parameterValues = parametersService.getParametersValues(parametersUuid);
         assertThat(prepared.provider()).isEqualTo(defaultLoadFlowProvider);
         assertThat(prepared.parameters()).isNotNull();
+        assertThat(prepared.parameters().isTransformerVoltageControlOn())
+                .isEqualTo(parameterValues.getCommonParameters().isTransformerVoltageControlOn());
+    }
+
+    @Test
+    void preparedParametersIncludeSelectedProviderExtensionOnTheWire() throws Exception {
+        UUID parametersUuid = saveAndReturnId(buildParametersWithSpecific(
+                Map.of("OpenLoadFlow", Map.of("plausibleActivePowerLimit", "5000.0"))).build());
+
+        MvcResult response = mockMvc.perform(get(URI_PARAMETERS_BASE + "/" + parametersUuid + "/prepared")
+                        .queryParam("provider", "OpenLoadFlow")
+                        .queryParam("usePlatformDefaults", "false"))
+                .andExpect(status().isOk())
+                .andReturn();
+
+        PreparedLoadFlowParameters prepared = mapper.readValue(response.getResponse().getContentAsString(), PreparedLoadFlowParameters.class);
+        assertThat(prepared.provider()).isEqualTo("OpenLoadFlow");
+        OpenLoadFlowParameters extension = prepared.parameters().getExtension(OpenLoadFlowParameters.class);
+        assertThat(extension.getPlausibleActivePowerLimit()).isEqualTo(5000.0);
+    }
+
+    @Test
+    void preparedParametersCanApplyStandaloneRatioTapChangerSetting() throws Exception {
+        UUID parametersUuid = parametersService.createDefaultParameters();
+
+        MvcResult response = mockMvc.perform(get(URI_PARAMETERS_BASE + "/" + parametersUuid + "/prepared")
+                        .queryParam("withRatioTapChangers", "false"))
+                .andExpect(status().isOk())
+                .andReturn();
+
+        PreparedLoadFlowParameters prepared = mapper.readValue(response.getResponse().getContentAsString(), PreparedLoadFlowParameters.class);
+        assertThat(prepared.parameters().isTransformerVoltageControlOn()).isFalse();
     }
 
     @Test

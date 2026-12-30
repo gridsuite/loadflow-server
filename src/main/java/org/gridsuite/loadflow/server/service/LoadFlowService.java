@@ -15,7 +15,6 @@ import com.powsybl.loadflow.LoadFlowResult.ComponentResult.Status;
 import org.apache.commons.lang3.tuple.Pair;
 import org.gridsuite.computation.dto.loadflow.CountryAdequacy;
 import org.gridsuite.computation.loadflow.LoadFlowPostprocessor;
-import org.gridsuite.computation.loadflow.LoadFlowPreprocessor;
 import org.gridsuite.computation.service.AbstractComputationService;
 import org.gridsuite.computation.service.NotificationService;
 import org.gridsuite.computation.service.UuidGeneratorService;
@@ -83,7 +82,7 @@ public class LoadFlowService extends AbstractComputationService<LoadFlowRunConte
     @Transactional
     public UUID runAndSaveResult(LoadFlowRunContext loadFlowRunContext) {
         LoadFlowParametersValues params = parametersService.getParametersValues(loadFlowRunContext.getParametersUuid());
-        LoadFlowPreprocessor.prepareRunParameters(params.getCommonParameters(), loadFlowRunContext.isWithRatioTapChangers());
+        params.getCommonParameters().setTransformerVoltageControlOn(loadFlowRunContext.isWithRatioTapChangers());
         // set provider and parameters
         loadFlowRunContext.setParameters(params);
         loadFlowRunContext.setProvider(params.getProvider() != null ? params.getProvider() : getDefaultProvider());
