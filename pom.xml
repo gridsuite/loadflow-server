@@ -66,6 +66,8 @@
         <sonar.organization>gridsuite</sonar.organization>
         <sonar.projectKey>org.gridsuite:loadflow-server</sonar.projectKey>
         <!-- FIXME: to be removed at next gridsuite-dependencies upgrade  -->
+        <gridsuite-computation.version>2.14.0-SNAPSHOT</gridsuite-computation.version>
+        <!-- FIXME: to be removed at next gridsuite-dependencies upgrade  -->
         <gridsuite-filter.version>2.0.0</gridsuite-filter.version>
     </properties>
 
@@ -147,6 +149,8 @@
         <dependency>
             <groupId>org.gridsuite</groupId>
             <artifactId>gridsuite-computation</artifactId>
+            <!-- FIXME: to be removed at next gridsuite-dependencies upgrade  -->
+            <version>${gridsuite-computation.version}</version>
         </dependency>
         <dependency>
             <groupId>com.powsybl</groupId>

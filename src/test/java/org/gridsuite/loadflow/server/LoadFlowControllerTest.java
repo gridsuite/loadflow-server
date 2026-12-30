@@ -31,6 +31,11 @@ import org.apache.commons.lang3.StringUtils;
 import org.assertj.core.api.Assertions;
 import org.gridsuite.computation.dto.GlobalFilter;
 import org.gridsuite.computation.dto.ResourceFilterDTO;
+import org.gridsuite.computation.dto.loadflow.CountryAdequacy;
+import org.gridsuite.computation.dto.loadflow.EnrichedLoadFlowResult;
+import org.gridsuite.computation.dto.loadflow.Exchange;
+import org.gridsuite.computation.dto.loadflow.LimitViolationInfos;
+import org.gridsuite.computation.loadflow.LoadFlowPostprocessor;
 import org.gridsuite.computation.service.*;
 import org.gridsuite.filter.dto.AbstractFilter;
 import org.gridsuite.filter.dto.identifierlistfilter.IdentifierListFilter;
@@ -44,7 +49,6 @@ import org.gridsuite.loadflow.server.repositories.GlobalStatusRepository;
 import org.gridsuite.loadflow.server.service.LimitReductionService;
 import org.gridsuite.loadflow.server.service.LoadFlowParametersService;
 import org.gridsuite.loadflow.server.service.LoadFlowResultService;
-import org.gridsuite.loadflow.server.service.LoadFlowWorkerService;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -165,17 +169,17 @@ class LoadFlowControllerTest {
             assertEquals(limitViolationsDto.get(i).getLimit(), limitViolations.get(i).getLimit(), 0.01);
             assertEquals(limitViolationsDto.get(i).getLimitName(), limitViolations.get(i).getLimitName());
             assertEquals(limitViolationsDto.get(i).getValue(), limitViolations.get(i).getValue(), 0.01);
-            assertEquals(limitViolationsDto.get(i).getSide(), limitViolations.get(i).getSide() != null ? limitViolations.get(i).getSide().name() : "");
+            assertEquals(limitViolationsDto.get(i).getSide(), limitViolations.get(i).getSide() != null ? limitViolations.get(i).getSide().name() : null);
             assertEquals(limitViolationsDto.get(i).getLimitType(), limitViolations.get(i).getLimitType());
             assertEquals(limitViolationsDto.get(i).getActualOverloadDuration(),
-                    LoadFlowWorkerService.calculateActualOverloadDuration(LoadFlowWorkerService.toLimitViolationInfos(limitViolations.get(i), network), network));
+                    LoadFlowPostprocessor.calculateActualOverloadDuration(LoadFlowPostprocessor.toLimitViolationInfos(limitViolations.get(i), network), network));
             assertEquals(limitViolationsDto.get(i).getUpComingOverloadDuration(),
-                    LoadFlowWorkerService.calculateUpcomingOverloadDuration(LoadFlowWorkerService.toLimitViolationInfos(limitViolations.get(i), network)));
+                    LoadFlowPostprocessor.calculateUpcomingOverloadDuration(LoadFlowPostprocessor.toLimitViolationInfos(limitViolations.get(i), network)));
             assertEquals(limitViolationsDto.get(i).getOverload(), (limitViolations.get(i).getValue() / limitViolations.get(i).getLimit()) * 100, 0.01);
-            Double patlLimit = LoadFlowWorkerService.getPatlLimit(limitViolationsDto.get(i), network);
+            Double patlLimit = LoadFlowPostprocessor.getPatlLimit(limitViolationsDto.get(i), network);
             assertEquals(limitViolationsDto.get(i).getPatlLimit(), patlLimit);
             assertEquals(limitViolationsDto.get(i).getPatlOverload(), patlLimit != null ? ((limitViolations.get(i).getValue() / patlLimit) * 100) : null, 0.01);
-            assertEquals(limitViolationsDto.get(i).getNextLimitName(), LoadFlowWorkerService.getNextLimitName(limitViolationsDto.get(i), network));
+            assertEquals(limitViolationsDto.get(i).getNextLimitName(), LoadFlowPostprocessor.getNextLimitName(limitViolationsDto.get(i), network));
         }
     }
 
@@ -885,6 +889,45 @@ class LoadFlowControllerTest {
         assertThat(mapper.readValue(
                 mvcResult.getResponse()
                         .getContentAsString(), UUID.class)).isEqualTo(resultUuid);
+    }
+
+    @Test
+    void saveEnrichedResultShouldPersistEnrichment() throws Exception {
+        UUID resultUuid = UUID.randomUUID();
+        LoadFlowResult result = new LoadFlowResultImpl(true, Collections.emptyMap(), null, Collections.emptyList());
+        EnrichedLoadFlowResult enriched = new EnrichedLoadFlowResult(result,
+                List.of(new EnrichedLoadFlowResult.ComponentCalculatedInfos(0, 0, 10, 20, 2, 8)),
+                List.of(LimitViolationInfos.builder()
+                        .subjectId("branch")
+                        .locationId("voltage-level")
+                        .limit(100.)
+                        .value(110.)
+                        .limitType(LimitViolationType.CURRENT)
+                        .build()),
+                List.of(CountryAdequacy.builder()
+                        .country("FR")
+                        .load(10.)
+                        .generation(20.)
+                        .losses(2.)
+                        .netPosition(8.)
+                        .build()),
+                Map.of("FR", List.of(Exchange.builder()
+                        .country("BE")
+                        .exchange(5.)
+                        .build())));
+        when(uuidGeneratorService.generate()).thenReturn(resultUuid);
+
+        MvcResult mvcResult = mockMvc.perform(post("/" + VERSION + "/results/enriched").contentType(MediaType.APPLICATION_JSON)
+                        .content(mapper.writeValueAsString(enriched)))
+                .andExpect(status().isOk())
+                .andExpect(content().contentType(MediaType.APPLICATION_JSON))
+                .andReturn();
+
+        ArgumentCaptor<EnrichedLoadFlowResult> enrichedResultCaptor = ArgumentCaptor.forClass(EnrichedLoadFlowResult.class);
+        verify(uuidGeneratorService).generate();
+        verify(loadFlowResultService).insertEnriched(eq(resultUuid), enrichedResultCaptor.capture(), eq(LoadFlowStatus.DIVERGED), eq(new LoadFlowModificationInfos()));
+        assertThat(enrichedResultCaptor.getValue()).usingRecursiveComparison().isEqualTo(enriched);
+        assertThat(mapper.readValue(mvcResult.getResponse().getContentAsString(), UUID.class)).isEqualTo(resultUuid);
     }
 
     @SneakyThrows

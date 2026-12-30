@@ -9,7 +9,8 @@ package org.gridsuite.loadflow.server.service;
 import com.powsybl.loadflow.LoadFlowParameters;
 import lombok.Getter;
 import lombok.NonNull;
-import org.gridsuite.loadflow.server.dto.parameters.LimitReductionsByVoltageLevel;
+import org.gridsuite.computation.dto.limitreduction.LimitReductionsByVoltageLevel;
+import org.gridsuite.computation.dto.loadflow.PreparedLoadFlowParameters;
 import org.gridsuite.loadflow.server.dto.parameters.LoadFlowParametersInfos;
 import org.gridsuite.loadflow.server.dto.parameters.LoadFlowParametersValues;
 import org.gridsuite.loadflow.server.dto.parameters.ParameterDifference;
@@ -132,6 +133,28 @@ public class LoadFlowParametersService {
     public LoadFlowParametersValues getParametersValues(UUID parametersUuid) {
         return loadFlowParametersRepository.findById(parametersUuid)
                 .map(this::toLoadFlowParametersValues).orElseThrow();
+    }
+
+    @Transactional(readOnly = true)
+    public Optional<PreparedLoadFlowParameters> getPreparedParameters(UUID parametersUuid, String provider, boolean usePlatformDefaults,
+                                                                       Boolean withRatioTapChangers) {
+        return loadFlowParametersRepository.findById(parametersUuid).map(entity -> {
+            String providerToUse = provider != null ? provider : entity.getProvider() != null ? entity.getProvider() : defaultProvider;
+            LoadFlowParametersValues values = toLoadFlowParametersValues(providerToUse, entity);
+            LoadFlowParameters parameters = LoadFlowPreprocessor.prepareParameters(
+                    values.getCommonParameters(), values.getSpecificParameters(), providerToUse, usePlatformDefaults);
+            if (withRatioTapChangers != null) {
+                parameters.setTransformerVoltageControlOn(withRatioTapChangers);
+            }
+            return new PreparedLoadFlowParameters(providerToUse,
+                    parameters,
+                    values.getLimitReduction(), getLimitReductionsForProvider(values, providerToUse, limitReductionService));
+        });
+    }
+
+    public static List<LimitReductionsByVoltageLevel> getLimitReductionsForProvider(
+            LoadFlowParametersValues values, String provider, LimitReductionService reductionService) {
+        return reductionService.getProviders().contains(provider) ? values.getLimitReductions() : null;
     }
 
     public List<LoadFlowParametersInfos> getAllParameters() {

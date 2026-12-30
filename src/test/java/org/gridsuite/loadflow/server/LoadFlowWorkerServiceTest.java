@@ -13,8 +13,10 @@ import com.powsybl.iidm.network.test.EurostagTutorialExample1Factory;
 import com.powsybl.loadflow.LoadFlowParameters;
 import com.powsybl.network.store.client.NetworkStoreService;
 import com.powsybl.network.store.iidm.impl.NetworkFactoryImpl;
+import org.gridsuite.computation.dto.loadflow.EnrichedLoadFlowResult;
+import org.gridsuite.computation.dto.loadflow.LimitViolationInfos;
+import org.gridsuite.computation.loadflow.LoadFlowPostprocessor;
 import org.gridsuite.computation.service.AbstractResultContext;
-import org.gridsuite.loadflow.server.dto.LimitViolationInfos;
 import org.gridsuite.loadflow.server.dto.parameters.LoadFlowParametersValues;
 import org.gridsuite.loadflow.server.service.LoadFlowResultService;
 import org.gridsuite.loadflow.server.service.LoadFlowRunContext;
@@ -59,7 +61,7 @@ class LoadFlowWorkerServiceTest {
             .side("TWO")
             .limitType(LimitViolationType.CURRENT)
             .build();
-        String nextLimitName = LoadFlowWorkerService.getNextLimitName(limitViolationInfos, network);
+        String nextLimitName = LoadFlowPostprocessor.getNextLimitName(limitViolationInfos, network);
 
         // nextLimitName should be the one after the "limitName" set in limitViolationInfos
         String expectedNextLimitName = "1'";
@@ -79,7 +81,7 @@ class LoadFlowWorkerServiceTest {
             .side("TWO")
             .limitType(LimitViolationType.CURRENT)
             .build();
-        String nextLimitName = LoadFlowWorkerService.getNextLimitName(limitViolationInfos, network);
+        String nextLimitName = LoadFlowPostprocessor.getNextLimitName(limitViolationInfos, network);
 
         // nextLimitName should be the first one of the list, since PERMANENT_LIMIT_NAME is set in limitViolationInfos
         String expectedNextLimitName = "10'";
@@ -100,7 +102,7 @@ class LoadFlowWorkerServiceTest {
             .limitType(LimitViolationType.CURRENT)
             .build();
 
-        String nextLimitName = LoadFlowWorkerService.getNextLimitName(limitViolationInfos, network);
+        String nextLimitName = LoadFlowPostprocessor.getNextLimitName(limitViolationInfos, network);
 
         // nextLimitName should be null, since PERMANENT_LIMIT_NAME is set in limitViolationInfos and no temporary limit is set
         String expectedNextLimitName = null;
@@ -127,7 +129,8 @@ class LoadFlowWorkerServiceTest {
 
         // Verify results save (flush) is done after inserting results in DB
         InOrder inOrder = inOrder(networkStoreService, loadFlowResultService);
-        inOrder.verify(loadFlowResultService).insert(any(UUID.class), eq(result), any(), any(), any(), any(), any(), any());
+        inOrder.verify(loadFlowResultService).insertEnriched(any(UUID.class),
+                argThat((EnrichedLoadFlowResult enriched) -> enriched.result() == result), any(), any());
         inOrder.verify(networkStoreService).flush(resultContext.getRunContext().getNetwork());
     }
 }
